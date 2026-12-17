@@ -160,6 +160,44 @@ def train(X_train, y_train, X_val, y_val, weights, biases,
 
 # ---------- Person 3: init_params + forward ----------
 
+def init_params(layer_sizes, activation):
+    weights = []
+    biases = []
+    for i in range(len(layer_sizes) - 1):
+        in_num = layer_sizes[i]
+        out_num = layer_sizes[i+1]
+        
+        if activation == "relu":
+            std = np.sqrt(2 / in_num)
+        else :
+            std = np.sqrt(2 / (in_num + out_num))
+                
+        w = np.random.randn(in_num , out_num) * std
+        b = np.zeros((1 , out_num))
+        weights.append(w)
+        biases.append(b)
+    
+    return weights , biases
+
+
+def forward(X , weights , biases , activation):
+    a = X
+    acts = [X]
+    zs = []
+    for i in range(len(weights)):
+        z = a @ weights[i] + biases[i]
+        zs.append(z)
+        if i == len(weights) - 1:
+            a =  softmax(z)
+        elif activation == "relu":
+            a = relu(z)
+        else:
+            a = sigmoid(z)
+        acts.append(a)
+            
+    return acts, zs
+    
+
 
 # ---------- Person 4: backward + update ----------
 
