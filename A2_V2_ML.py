@@ -164,16 +164,16 @@ def init_params(layer_sizes, activation):
     weights = []
     biases = []
     for i in range(len(layer_sizes) - 1):
-        in_num = layer_sizes[i]
-        out_num = layer_sizes[i+1]
+        fan_in = layer_sizes[i]
+        fan_out = layer_sizes[i+1]
         
         if activation == "relu":
-            std = np.sqrt(2 / in_num)
+            std = np.sqrt(2 / fan_in)
         else :
-            std = np.sqrt(2 / (in_num + out_num))
+            std = np.sqrt(2 / (fan_in + fan_out))
                 
-        w = np.random.randn(in_num , out_num) * std
-        b = np.zeros((1 , out_num))
+        w = np.random.randn(fan_in , fan_out) * std
+        b = np.zeros((1 , fan_out ))
         weights.append(w)
         biases.append(b)
     
