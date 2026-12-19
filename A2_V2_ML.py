@@ -43,7 +43,6 @@ def remove_duplicates(X, y):
     return np.array(unique_images), np.array(unique_labels)
 
 def train_val_test_split(X, y):
-    np.random.seed(42)
     train_index, val_index, test_index = [], [], []
     for c in np.unique(y):
         idx = np.where(y == c)[0]
@@ -86,8 +85,8 @@ def user_input():
         activation = "relu"
     return num_hidden, neurons, activation
 
+#---------Activation functions and their derivatives
 
-# ---------- Person 2 ----------
 def sigmoid(z):
     z = np.clip(z, -500, 500)
     return 1 / (1 + np.exp(-z))
@@ -152,28 +151,29 @@ def train(X_train, y_train, X_val, y_val, weights, biases,
         train_loss = cross_entropy_loss(y_train, train_acts[-1])
         val_loss = cross_entropy_loss(y_val, val_acts[-1])
         val_acc = np.mean(np.argmax(val_acts[-1], axis=1) == np.argmax(y_val, axis=1))
-        print(f"Epoch {epoch + 1}/{epochs} | train loss {train_loss:.4f} | "
-                f"val loss {val_loss:.4f} | val acc {val_acc:.4f}")
+        if (epoch + 1) % 10 == 0 or epoch == 0:
+         print(f"Epoch {epoch + 1}/{epochs} | train loss {train_loss:.4f} | "
+           f"val loss {val_loss:.4f} | val acc {val_acc:.4f}")
 
     return weights, biases
 
 
-# ---------- Person 3: init_params + forward ----------
+#---------init_params + forward (feed forward)
 
 def init_params(layer_sizes, activation):
     weights = []
     biases = []
     for i in range(len(layer_sizes) - 1):
-        fan_in = layer_sizes[i]
-        fan_out = layer_sizes[i+1]
+        in_num = layer_sizes[i]
+        out_num = layer_sizes[i+1]
         
         if activation == "relu":
-            std = np.sqrt(2 / fan_in)
+            std = np.sqrt(2 / in_num)
         else :
-            std = np.sqrt(2 / (fan_in + fan_out))
+            std = np.sqrt(2 / (in_num + out_num))
                 
-        w = np.random.randn(fan_in , fan_out) * std
-        b = np.zeros((1 , fan_out ))
+        w = np.random.randn(in_num , out_num) * std
+        b = np.zeros((1 , out_num))
         weights.append(w)
         biases.append(b)
     
@@ -199,13 +199,12 @@ def forward(X , weights , biases , activation):
     
 
 
-# ---------- Person 4: backward + update ----------
+#------------Back-propagation + weights update
 
 
 def backward(y_true, acts, zs, weights, activation):
     dW = [None] * len(weights)
     db = [None] * len(weights)
-
     dZ = loss_derivative(y_true, acts[-1])
 
     for l in range(len(weights) - 1, -1, -1):
@@ -214,14 +213,12 @@ def backward(y_true, acts, zs, weights, activation):
 
         if l > 0:
             dA_prev = dZ @ weights[l].T
-
             if activation == "relu":
                 dZ = dA_prev * relu_derivative(zs[l - 1])
             else:
                 dZ = dA_prev * sigmoid_derivative(zs[l - 1])
 
     return dW, db
-
 
 def update(weights, biases, dW, db, lr):
     for l in range(len(weights)):
@@ -230,28 +227,29 @@ def update(weights, biases, dW, db, lr):
 
     return weights, biases
 
-
-# ---------- Main ----------
+# ------ Main ----------
 if __name__ == "__main__":
     X_train, y_train, X_val, y_val, X_test, y_test = prepare_dataset()
     print("Train:", X_train.shape, "Validation:", X_val.shape, "Test:", X_test.shape)
-
     n_classes = len(CLASSES)
     y_train = one_hot(y_train, n_classes)
     y_val = one_hot(y_val, n_classes)
     y_test = one_hot(y_test, n_classes)
-
     num_hidden, neurons, activation = user_input()
-    lr = float(input("Learning rate (e.g. 0.01 for relu, 0.1 for sigmoid): "))
-    epochs = int(input("Number of epochs (e.g. 50): "))
+    if activation == "relu":
+     lr = 0.01
+    else:
+     lr = 0.1
 
     layer_sizes = [X_train.shape[1]] + neurons + [n_classes]
     weights, biases = init_params(layer_sizes, activation)
+    print("Test accuracy Before training:", evaluate(X_test, y_test, weights, biases, activation))
+    weights, biases = train(X_train, y_train, X_val, y_val, weights, biases,activation, lr=lr, epochs=30)
+    print("Test accuracy After training:", evaluate(X_test, y_test, weights, biases, activation))
+    
+    i = int(input(f"Choose test sample index (0 to {len(X_test) - 1}): "))
+    predict(X_test[i], weights, biases, activation, class_names=CLASSES)
+    print("Actual class:", CLASSES[np.argmax(y_test[i])])
 
-    weights, biases = train(X_train, y_train, X_val, y_val, weights, biases,
-                            activation, lr=lr, epochs=epochs)
-
-    print("Test accuracy:", evaluate(X_test, y_test, weights, biases, activation))
-    predict(X_test[0], weights, biases, activation, class_names=CLASSES)
 
 
